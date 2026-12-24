@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bài 4 - Employee REST Client</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: inline-block; width: 90px; }
+        .actions { margin: 15px 0; }
+        .actions button { padding: 6px 14px; margin-right: 6px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h2>Quản Lý Nhân Viên (RESTful API + Fetch)</h2>
+
+    <div>
+        <div class="form-group">
+            <label for="id">Mã NV:</label>
+            <input type="text" id="id" placeholder="VD: NV06">
+        </div>
+        <div class="form-group">
+            <label for="name">Họ tên:</label>
+            <input type="text" id="name" placeholder="Nhập họ tên">
+        </div>
+        <div class="form-group">
+            <label>Giới tính:</label>
+            <label><input type="radio" name="gender" id="male" value="true" checked> Nam</label>
+            <label><input type="radio" name="gender" id="female" value="false"> Nữ</label>
+        </div>
+        <div class="form-group">
+            <label for="salary">Lương:</label>
+            <input type="number" id="salary" step="0.01" placeholder="Nhập lương">
+        </div>
+        <div class="actions">
+            <button type="button" onclick="ctrl.create()">Create</button>
+            <button type="button" onclick="ctrl.update()">Update</button>
+            <button type="button" onclick="ctrl.delete()">Delete</button>
+            <button type="button" onclick="ctrl.reset()">Reset</button>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Salary</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+    <script>
+        const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'));
+        const apiUrl = basePath + '/employees';
+
+        const ctrl = {
+            setForm(employee) {
+                document.getElementById('id').value = employee.id || '';
+                document.getElementById('name').value = employee.name || '';
+                if (employee.gender) {
+                    document.getElementById('male').checked = true;
+                } else {
+                    document.getElementById('female').checked = true;
+                }
+                document.getElementById('salary').value = employee.salary ?? '';
+            },
+
+            getForm() {
+                return {
+                    id: document.getElementById('id').value.trim(),
+                    name: document.getElementById('name').value.trim(),
+                    gender: document.getElementById('male').checked,
+                    salary: parseFloat(document.getElementById('salary').value) || 0
+                };
+            },
+
+            fillToTable(list) {
+                const tbody = document.getElementById('list');
+                tbody.innerHTML = '';
+                list.forEach(emp => {
+                    const tr = document.createElement('tr');
+
+                    const tdId = document.createElement('td');
+                    tdId.textContent = emp.id;
+
+                    const tdName = document.createElement('td');
+                    tdName.textContent = emp.name;
+
+                    const tdGender = document.createElement('td');
+                    tdGender.textContent = emp.gender ? 'Male' : 'Female';
+
+                    const tdSalary = document.createElement('td');
+                    tdSalary.textContent = emp.salary;
+
+                    const tdAction = document.createElement('td');
+                    const btnEdit = document.createElement('button');
+                    btnEdit.type = 'button';
+                    btnEdit.textContent = 'Edit';
+                    btnEdit.addEventListener('click', () => ctrl.edit(emp.id));
+                    tdAction.appendChild(btnEdit);
+
+                    tr.append(tdId, tdName, tdGender, tdSalary, tdAction);
+                    tbody.appendChild(tr);
+                });
+            },
+
+            async loadAll() {
+                const resp = await fetch(apiUrl);
+                if (!resp.ok) {
+                    throw new Error('Không thể tải danh sách nhân viên');
+                }
+                const list = await resp.json();
+                this.fillToTable(list);
+            },
+
+            async edit(id) {
+                const resp = await fetch(`${apiUrl}/${encodeURIComponent(id)}`);
+                if (!resp.ok) {
+                    alert('Không tìm thấy nhân viên: ' + id);
+                    return;
+                }
+                const emp = await resp.json();
+                this.setForm(emp);
+            },
+
+            async create() {
+                const data = this.getForm();
+                if (!data.id) {
+                    alert('Vui lòng nhập Mã NV');
+                    return;
+                }
+                const resp = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!resp.ok) {
+                    alert('Thêm mới thất bại');
+                    return;
+                }
+                this.reset();
+                await this.loadAll();
+            },
+
+            async update() {
+                const data = this.getForm();
+                if (!data.id) {
+                    alert('Vui lòng chọn hoặc nhập Mã NV');
+                    return;
+                }
+                const resp = await fetch(`${apiUrl}/${encodeURIComponent(data.id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!resp.ok) {
+                    alert('Cập nhật thất bại');
+                    return;
+                }
+                await this.loadAll();
+            },
+
+            async delete() {
+                const id = document.getElementById('id').value.trim();
+                if (!id) {
+                    alert('Vui lòng chọn hoặc nhập Mã NV cần xóa');
+                    return;
+                }
+                const resp = await fetch(`${apiUrl}/${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+                if (!resp.ok) {
+                    alert('Xóa thất bại');
+                    return;
+                }
+                this.reset();
+                await this.loadAll();
+            },
+
+            reset() {
+                this.setForm({ id: '', name: '', gender: true, salary: '' });
+            }
+        };
+
+        ctrl.loadAll();
+    </script>
+</body>
+</html>

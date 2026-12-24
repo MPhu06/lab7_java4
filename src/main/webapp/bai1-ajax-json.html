@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bài 1 - Ajax JSON</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; }
+        pre { background: #f4f4f4; padding: 12px; border-radius: 4px; }
+        button { padding: 8px 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>Bài 1: Ajax JSON với Fetch API</h2>
+    <button id="btnLoad" type="button">Lấy dữ liệu JSON</button>
+    <p>Mở DevTools (F12 &rarr; Console) để xem <code>console.log</code>.</p>
+    <pre id="output">Chưa có dữ liệu</pre>
+
+    <script>
+        const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'));
+        const url = basePath + '/bai1/employee';
+
+        async function loadJson() {
+            try {
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    throw new Error('HTTP ' + resp.status);
+                }
+                const data = await resp.json();
+                console.log('Bài 1 - JSON từ server:', data);
+                document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                console.error('Lỗi tải JSON:', err);
+                document.getElementById('output').textContent = 'Lỗi: ' + err.message;
+            }
+        }
+
+        document.getElementById('btnLoad').addEventListener('click', loadJson);
+        loadJson();
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bài 2 - Upload Ajax</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; }
+        pre { background: #f4f4f4; padding: 12px; border-radius: 4px; }
+        button { padding: 8px 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>Bài 2: Upload File bằng Ajax (FormData + Fetch)</h2>
+    <input type="file" id="fileInput">
+    <button id="btnUpload" type="button">Upload</button>
+    <p>Mở DevTools (F12 &rarr; Console) để xem <code>console.log</code>.</p>
+    <pre id="output">Chưa upload file</pre>
+
+    <script>
+        const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'));
+        const uploadUrl = basePath + '/bai2/upload';
+
+        document.getElementById('btnUpload').addEventListener('click', async () => {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Vui lòng chọn file!');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const resp = await fetch(uploadUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+                console.log('Bài 2 - Kết quả upload:', data);
+                document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                console.error('Lỗi upload:', err);
+                document.getElementById('output').textContent = 'Lỗi: ' + err.message;
+            }
+        });
+    </script>
+</body>
+</html>
